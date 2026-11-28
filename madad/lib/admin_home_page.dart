@@ -131,7 +131,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
                 .toString()
                 .trim();
 
-        if (status == 'published' && donorId.isNotEmpty) {
+        if (['published', 'available', 'delivered'].contains(status) &&
+            donorId.isNotEmpty) {
           publishedDonorIds.add(donorId);
         }
 
