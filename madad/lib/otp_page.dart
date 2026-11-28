@@ -177,6 +177,11 @@ class _OtpPageState extends State<OtpPage> {
         return;
       }
 
+      if (widget.isLogin) {
+        await _failAndSignOut('رقم الجوال غير مرتبط بحساب مسجل');
+        return;
+      }
+
       final role = widget.role.trim().toLowerCase();
 
       if (role == 'donor') {
@@ -306,16 +311,24 @@ class _OtpPageState extends State<OtpPage> {
           'status': 'pending',
         });
       });
-    } on _SsnTakenException {
-      try {
-        await storageRef.delete();
-      } catch (_) {}
-      await _failAndSignOut('رقم الضمان الاجتماعي مسجل مسبقًا');
-      return;
     } catch (e) {
       try {
         await storageRef.delete();
       } catch (_) {}
+
+      // The transaction can fail because the number was taken (our own check)
+      // or because the security rules rejected a duplicate written at the same moment.
+      final ssnTaken =
+          e is _SsnTakenException ||
+          await ssnRef
+              .get()
+              .then((snap) => snap.exists)
+              .catchError((_) => false);
+
+      if (ssnTaken) {
+        await _failAndSignOut('رقم الضمان الاجتماعي مسجل مسبقًا');
+        return;
+      }
       rethrow;
     }
 
