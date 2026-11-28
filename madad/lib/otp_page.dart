@@ -10,6 +10,7 @@ import 'donor_home_page.dart';
 import 'Beneficiary_home_page.dart';
 import 'app_design.dart';
 import 'auth_service.dart';
+import 'login_page.dart';
 
 class OtpPage extends StatefulWidget {
   final String verificationId;
@@ -166,12 +167,13 @@ class _OtpPageState extends State<OtpPage> {
       final account = await AuthService.resolveCurrentAccount();
 
       if (account != null) {
-        await _openExistingAccount(account);
-        return;
-      }
-
-      if (widget.isLogin) {
-        await _failAndSignOut('رقم الجوال غير مرتبط بحساب مسجل');
+        if (widget.isLogin) {
+          await _openExistingAccount(account);
+        } else {
+          await _failAndSignOut('رقم الجوال مسجل مسبقًا، الرجاء تسجيل الدخول');
+          if (!mounted) return;
+          _goTo(const LoginPage());
+        }
         return;
       }
 
