@@ -316,8 +316,7 @@ class _OtpPageState extends State<OtpPage> {
         await storageRef.delete();
       } catch (_) {}
 
-      // The transaction can fail because the number was taken (our own check)
-      // or because the security rules rejected a duplicate written at the same moment.
+
       final ssnTaken =
           e is _SsnTakenException ||
           await ssnRef
