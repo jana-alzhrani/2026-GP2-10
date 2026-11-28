@@ -136,16 +136,10 @@ class _AdminHomePageState extends State<AdminHomePage> {
           publishedDonorIds.add(donorId);
         }
 
-        if (status == 'delivered') {
-          final value = data['numberOfItems'];
+        final delivered = data['deliveredItemsCount'];
 
-          if (value is int) {
-            totalDeliveredItems += value;
-          } else if (value is double) {
-            totalDeliveredItems += value.toInt();
-          } else if (value is String) {
-            totalDeliveredItems += int.tryParse(value) ?? 0;
-          }
+        if (delivered is num) {
+          totalDeliveredItems += delivered.toInt();
         }
       }
 
