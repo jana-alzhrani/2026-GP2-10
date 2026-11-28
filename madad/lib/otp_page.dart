@@ -263,6 +263,13 @@ class _OtpPageState extends State<OtpPage> {
       throw Exception('بيانات المستفيد غير مكتملة');
     }
 
+    final ssnRef = db.collection('ssn_index').doc(socialSecurityNumber);
+
+    if ((await ssnRef.get()).exists) {
+      await _failAndSignOut('رقم الضمان الاجتماعي مسجل مسبقًا');
+      return;
+    }
+
     final pdfPath = 'beneficiary_documents/$uid/social_security.pdf';
     final storageRef = FirebaseStorage.instance.ref(pdfPath);
 
@@ -273,24 +280,36 @@ class _OtpPageState extends State<OtpPage> {
 
     final pdfUrl = await storageRef.getDownloadURL();
 
-    final batch = db.batch();
-
-    batch.set(db.collection('Users').doc(uid), {
-      'firstName': widget.firstName.trim(),
-      'lastName': widget.lastName.trim(),
-      'phone': PhoneUtils.toLocal(widget.phone),
-      'role': 'beneficiary',
-    });
-
-    batch.set(db.collection('beneficiaries').doc(uid), {
-      'userId': uid,
-      'socialSecurityNumber': socialSecurityNumber,
-      'socialSecurityPdfUrl': pdfUrl,
-      'status': 'pending',
-    });
-
     try {
-      await batch.commit();
+      await db.runTransaction((tx) async {
+        final ssnSnap = await tx.get(ssnRef);
+        if (ssnSnap.exists) throw const _SsnTakenException();
+
+        tx.set(ssnRef, {
+          'userId': uid,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+
+        tx.set(db.collection('Users').doc(uid), {
+          'firstName': widget.firstName.trim(),
+          'lastName': widget.lastName.trim(),
+          'phone': PhoneUtils.toLocal(widget.phone),
+          'role': 'beneficiary',
+        });
+
+        tx.set(db.collection('beneficiaries').doc(uid), {
+          'userId': uid,
+          'socialSecurityNumber': socialSecurityNumber,
+          'socialSecurityPdfUrl': pdfUrl,
+          'status': 'pending',
+        });
+      });
+    } on _SsnTakenException {
+      try {
+        await storageRef.delete();
+      } catch (_) {}
+      await _failAndSignOut('رقم الضمان الاجتماعي مسجل مسبقًا');
+      return;
     } catch (e) {
       try {
         await storageRef.delete();
@@ -442,4 +461,8 @@ class _OtpPageState extends State<OtpPage> {
       ),
     );
   }
+}
+
+class _SsnTakenException implements Exception {
+  const _SsnTakenException();
 }
