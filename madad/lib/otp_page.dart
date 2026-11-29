@@ -11,6 +11,7 @@ import 'Beneficiary_home_page.dart';
 import 'app_design.dart';
 import 'auth_service.dart';
 import 'login_page.dart';
+import 'stats_refresher.dart';
 
 class OtpPage extends StatefulWidget {
   final String verificationId;
@@ -316,7 +317,6 @@ class _OtpPageState extends State<OtpPage> {
         await storageRef.delete();
       } catch (_) {}
 
-
       final ssnTaken =
           e is _SsnTakenException ||
           await ssnRef
@@ -330,6 +330,8 @@ class _OtpPageState extends State<OtpPage> {
       }
       rethrow;
     }
+
+    StatsRefresher.refresh();
 
     if (!mounted) return;
 
