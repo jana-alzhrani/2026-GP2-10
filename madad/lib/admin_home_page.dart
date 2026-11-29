@@ -103,7 +103,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
     }
   }
 
-  Future<void> _publishPublicStats() async {
+ Future<void> _publishPublicStats() async {
     try {
       final db = FirebaseFirestore.instance;
 
@@ -136,8 +136,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                 .toString()
                 .trim();
 
-        if (['published', 'available', 'delivered'].contains(status) &&
-            donorId.isNotEmpty) {
+        if (['available', 'delivered'].contains(status) && donorId.isNotEmpty) {
           publishedDonorIds.add(donorId);
         }
       }
