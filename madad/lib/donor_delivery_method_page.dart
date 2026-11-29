@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'app_design.dart';
 import 'dart:math';
+import 'stats_refresher.dart';
 
 class DonorDeliveryPage extends StatefulWidget {
   final String donationId;
@@ -479,6 +480,8 @@ class _DonorDeliveryPageState extends State<DonorDeliveryPage> {
       }
 
       await batch.commit();
+
+      StatsRefresher.refresh();
 
       if (!mounted) return;
 
