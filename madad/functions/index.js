@@ -1,7 +1,11 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const admin = require('firebase-admin');
 
 admin.initializeApp();
+
+const COUNTED_DONATION_STATUSES = ['published', 'available', 'delivered'];
+const BENEFICIARY_ROLES = ['beneficiary', 'مستفيد'];
 
 exports.changeCourierPhone = onCall({ region: 'europe-west1' }, async (request) => {
     const callerUid = request.auth && request.auth.uid;
@@ -60,6 +64,51 @@ exports.changeCourierPhone = onCall({ region: 'europe-west1' }, async (request) 
     }
 
     await userRef.update({ phone });
+
+    return { ok: true };
+});
+
+async function recalculatePublicStats() {
+    const db = admin.firestore();
+
+    const [donations, beneficiaries, deliveredItems] = await Promise.all([
+        db
+            .collection('donations')
+            .where('status', 'in', COUNTED_DONATION_STATUSES)
+            .select('donorId', 'donorID', 'userId')
+            .get(),
+        db.collection('Users').where('role', 'in', BENEFICIARY_ROLES).count().get(),
+        db.collection('items').where('status', '==', 'delivered').count().get(),
+    ]);
+
+    const donorIds = new Set();
+
+    donations.forEach((doc) => {
+        const data = doc.data();
+        const donorId = String(data.donorId ?? data.donorID ?? data.userId ?? '').trim();
+        if (donorId) donorIds.add(donorId);
+    });
+
+    await db.collection('stats').doc('public').set({
+        donorsCount: donorIds.size,
+        clothingCount: deliveredItems.data().count,
+        familiesCount: beneficiaries.data().count,
+    });
+}
+
+exports.updatePublicStats = onSchedule(
+    { schedule: 'every 60 minutes', region: 'europe-west1', timeZone: 'Asia/Riyadh' },
+    async () => {
+        await recalculatePublicStats();
+    },
+);
+
+exports.refreshPublicStats = onCall({ region: 'europe-west1' }, async (request) => {
+    if (!request.auth) {
+        throw new HttpsError('unauthenticated', 'Sign in first.');
+    }
+
+    await recalculatePublicStats();
 
     return { ok: true };
 });
