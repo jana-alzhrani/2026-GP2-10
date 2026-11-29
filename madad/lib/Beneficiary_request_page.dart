@@ -5,6 +5,7 @@ import 'app_design.dart';
 import 'Beneficiary_more_page.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'request_items_helper.dart';
+import 'stats_refresher.dart';
 
 const String kRequestsCollection = 'requests';
 const String kBoxesCollection = 'donation_boxes';
@@ -785,6 +786,8 @@ class _PickupScanPageState extends State<PickupScanPage> {
           .toSet();
 
       await batch.commit();
+
+      StatsRefresher.refresh();
 
       for (final donationId in donationIds) {
         try {
