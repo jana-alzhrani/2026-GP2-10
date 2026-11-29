@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app_design.dart';
 import 'courier_tasks_page.dart';
 import 'courier_more_page.dart';
+import 'stats_refresher.dart';
 
 class CourierHomePage extends StatefulWidget {
   final String userId;
@@ -648,6 +649,8 @@ class _CourierHomePageState extends State<CourierHomePage> {
       }
 
       await batch.commit();
+
+      StatsRefresher.refresh();
 
       for (final entry in progressUpdates.entries) {
         try {
