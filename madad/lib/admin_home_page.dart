@@ -115,11 +115,16 @@ class _AdminHomePageState extends State<AdminHomePage> {
             .get(),
       ]);
 
+      final deliveredItems = await db
+          .collection('items')
+          .where('status', isEqualTo: 'delivered')
+          .count()
+          .get();
+
       final donationsSnapshot = results[0];
       final beneficiariesSnapshot = results[1];
 
       final Set<String> publishedDonorIds = {};
-      int totalDeliveredItems = 0;
 
       for (final doc in donationsSnapshot.docs) {
         final data = doc.data();
@@ -135,17 +140,11 @@ class _AdminHomePageState extends State<AdminHomePage> {
             donorId.isNotEmpty) {
           publishedDonorIds.add(donorId);
         }
-
-        final delivered = data['deliveredItemsCount'];
-
-        if (delivered is num) {
-          totalDeliveredItems += delivered.toInt();
-        }
       }
 
       await db.collection('stats').doc('public').set({
         'donorsCount': publishedDonorIds.length,
-        'clothingCount': totalDeliveredItems ~/ 5,
+        'clothingCount': deliveredItems.count ?? 0,
         'familiesCount': beneficiariesSnapshot.docs.length,
       });
     } catch (e) {
