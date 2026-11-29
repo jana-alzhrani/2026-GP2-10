@@ -103,53 +103,6 @@ class _AdminHomePageState extends State<AdminHomePage> {
     }
   }
 
- Future<void> _publishPublicStats() async {
-    try {
-      final db = FirebaseFirestore.instance;
-
-      final results = await Future.wait([
-        db.collection('donations').get(),
-        db
-            .collection('Users')
-            .where('role', whereIn: ['beneficiary', 'مستفيد'])
-            .get(),
-      ]);
-
-      final deliveredItems = await db
-          .collection('items')
-          .where('status', isEqualTo: 'delivered')
-          .count()
-          .get();
-
-      final donationsSnapshot = results[0];
-      final beneficiariesSnapshot = results[1];
-
-      final Set<String> publishedDonorIds = {};
-
-      for (final doc in donationsSnapshot.docs) {
-        final data = doc.data();
-
-        final status = (data['status'] ?? '').toString().trim().toLowerCase();
-
-        final donorId =
-            (data['donorID'] ?? data['donorId'] ?? data['userId'] ?? '')
-                .toString()
-                .trim();
-
-        if (['available', 'delivered'].contains(status) && donorId.isNotEmpty) {
-          publishedDonorIds.add(donorId);
-        }
-      }
-
-      await db.collection('stats').doc('public').set({
-        'donorsCount': publishedDonorIds.length,
-        'clothingCount': deliveredItems.count ?? 0,
-        'familiesCount': beneficiariesSnapshot.docs.length,
-      });
-    } catch (e) {
-      debugPrint('Error publishing public stats: $e');
-    }
-  }
 
   Future<void> _logout() async {
     final confirmed = await AppDesign.showAppDialog(
