@@ -8,9 +8,66 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:1066829548492:android:f7829b239d30f0e70bab69",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpzGv_cUkCMVy_VHCxn8hUzMtsDBRUOgE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1066829548492:android:5a8036efa6b1ab090bab69",
+        "android_client_info": {
+          "package_name": "com.example.gb_project"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpzGv_cUkCMVy_VHCxn8hUzMtsDBRUOgE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:1066829548492:android:904ed25dd712257c0bab69",
         "android_client_info": {
           "package_name": "com.example.madad_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpzGv_cUkCMVy_VHCxn8hUzMtsDBRUOgE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1066829548492:android:94c8fd33e33780d90bab69",
+        "android_client_info": {
+          "package_name": "com.example.my_app"
         }
       },
       "oauth_client": [],
