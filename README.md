@@ -33,7 +33,6 @@ ___________________________________________________________________
 ### 4. Administrator
 - Review beneficiary registration requests (accept / reject with a reason)
 - Manage beneficiaries and couriers (add, edit, delete)
-- Approve or reject phone number change requests
 
 ### 5. AI Outfit Recommendation
 - Type-aware embedding model trained on FashionCLIP image and text features
