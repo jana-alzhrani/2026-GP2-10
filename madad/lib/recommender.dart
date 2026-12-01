@@ -5,16 +5,12 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:http/http.dart' as http;
+import 'package:cloud_functions/cloud_functions.dart';
 
 import 'app_design.dart';
 import 'Beneficiary_view_item_page.dart';
 
 class Recommender {
-  static const String serverUrl =
-      'https://madad-recommender-1066829548492.europe-west1.run.app';
-  static const String appSecret = '';
-
   static const Map<String, String> arToModelType = {
     'قميص': 'Shirt',
     'تيشيرت': 'T-Shirt',
@@ -100,38 +96,19 @@ class Recommender {
   }
 
   static Future<List<double>?> computeAndSaveEmbedding(
-    DocumentReference<Map<String, dynamic>> itemRef,
-    String imageUrl,
-    String description,
-  ) async {
-    if (serverUrl.isEmpty || imageUrl.trim().isEmpty) return null;
+    DocumentReference<Map<String, dynamic>> itemRef, {
+    bool force = false,
+  }) async {
     try {
-      final res = await http
-          .post(
-            Uri.parse('$serverUrl/embed'),
-            headers: {
-              'Content-Type': 'application/json',
-              'x-app-secret': appSecret,
-            },
-            body: jsonEncode({
-              'imageUrl': imageUrl,
-              'description': description,
-            }),
+      final result = await FirebaseFunctions.instanceFor(region: 'europe-west1')
+          .httpsCallable(
+            'embedItem',
+            options: HttpsCallableOptions(
+              timeout: const Duration(seconds: 120),
+            ),
           )
-          .timeout(const Duration(seconds: 90));
-      if (res.statusCode != 200) {
-        debugPrint('EMBED ERROR ${res.statusCode}: ${res.body}');
-        return null;
-      }
-      final e = _vec(jsonDecode(res.body)['embedding']);
-      if (e != null) {
-        try {
-          await itemRef.update({'embedding': e});
-        } catch (err) {
-          debugPrint('EMBED SAVE ERROR: $err');
-        }
-      }
-      return e;
+          .call({'itemId': itemRef.id, 'force': force});
+      return _vec((result.data as Map)['embedding']);
     } catch (e) {
       debugPrint('EMBED ERROR: $e');
       return null;
@@ -143,8 +120,7 @@ class Recommender {
       unawaited(
         computeAndSaveEmbedding(
           it['ref'] as DocumentReference<Map<String, dynamic>>,
-          (it['imageUrl'] ?? '').toString(),
-          (it['description'] ?? '').toString(),
+          force: it['force'] == true,
         ),
       );
     }
@@ -311,8 +287,6 @@ class _MatchingItemsSectionState extends State<MatchingItemsSection> {
     _queryEmbedding = Recommender._vec(widget.item['embedding']);
     _queryEmbedding ??= await Recommender.computeAndSaveEmbedding(
       _db.collection('items').doc(widget.itemId),
-      (widget.item['imageUrl'] ?? '').toString(),
-      (widget.item['description'] ?? '').toString(),
     );
     if (_queryEmbedding == null || !mounted) return;
 
@@ -324,9 +298,6 @@ class _MatchingItemsSectionState extends State<MatchingItemsSection> {
   }
 
   Future<void> _onItems(QuerySnapshot<Map<String, dynamic>> snap) async {
-    final gender = (widget.item['gender'] ?? '').toString();
-    final age = _ageLabel(widget.item['ageGroup']);
-
     final myBoxId = (widget.item['boxId'] ?? '').toString();
     final newBoxIds = [
       myBoxId,
@@ -343,7 +314,10 @@ class _MatchingItemsSectionState extends State<MatchingItemsSection> {
       }),
     );
 
-    final mySize = (_boxCache[myBoxId]?['generalSize'] ?? '').toString();
+    final myBox = _boxCache[myBoxId];
+    final gender = (myBox?['gender'] ?? widget.item['gender'] ?? '').toString();
+    final age = _ageLabel(myBox?['ageGroup'] ?? widget.item['ageGroup']);
+    final mySize = (myBox?['generalSize'] ?? '').toString();
 
     final candidates = <Map<String, dynamic>>[];
     for (final d in snap.docs) {
@@ -370,13 +344,7 @@ class _MatchingItemsSectionState extends State<MatchingItemsSection> {
         continue;
 
       if (data['embedding'] == null && _requested.add(d.id)) {
-        unawaited(
-          Recommender.computeAndSaveEmbedding(
-            d.reference,
-            (data['imageUrl'] ?? '').toString(),
-            (data['description'] ?? '').toString(),
-          ),
-        );
+        unawaited(Recommender.computeAndSaveEmbedding(d.reference));
         continue;
       }
       candidates.add({
