@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'app_design.dart';
@@ -43,11 +43,6 @@ class _EditDonationPageState extends State<EditDonationPage> {
   Map<String, dynamic>? selectedAgeGroup;
 
   final TextEditingController _itemCountController = TextEditingController();
-
-  static const String _apiKey = '';
-  static const String _geminiUrl =
-      'https://generativelanguage.googleapis.com/v1beta/models/'
-      'gemini-3.5-flash-lite:generateContent';
 
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
@@ -603,6 +598,8 @@ class _EditDonationPageState extends State<EditDonationPage> {
       final XFile? image = await picker.pickImage(
         source: source,
         imageQuality: 60,
+        maxWidth: 1024,
+        maxHeight: 1024,
       );
 
       if (image == null) return;
@@ -652,28 +649,6 @@ class _EditDonationPageState extends State<EditDonationPage> {
     }
   }
 
-  Map<String, dynamic>? _parseGeminiJson(String text) {
-    var cleaned = text.trim();
-
-    if (cleaned.startsWith('```')) {
-      cleaned = cleaned
-          .replaceFirst(RegExp(r'^```[a-zA-Z]*'), '')
-          .replaceFirst(RegExp(r'```$'), '')
-          .trim();
-    }
-
-    final start = cleaned.indexOf('{');
-    final end = cleaned.lastIndexOf('}');
-    if (start == -1 || end <= start) return null;
-
-    try {
-      final decoded = jsonDecode(cleaned.substring(start, end + 1));
-      return decoded is Map<String, dynamic> ? decoded : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
   String _detectMime(Uint8List bytes, String? fallback) {
     if (bytes.length > 12 &&
         String.fromCharCodes(bytes.sublist(0, 4)) == 'RIFF' &&
@@ -701,132 +676,48 @@ class _EditDonationPageState extends State<EditDonationPage> {
   ) async {
     if (!mounted) return false;
 
-    if (_apiKey.isEmpty) {
-      AppDesign.showErrorSnackBar(context, 'خدمة فحص الصور غير مفعّلة');
-      return false;
-    }
-
     setState(() {
       boxes[box]![index]['error'] = "جاري الفحص...";
     });
 
     try {
-      final String base64Image = base64Encode(imageBytes);
-
-      final response = await http
-          .post(
-            Uri.parse(_geminiUrl),
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': _apiKey,
-            },
-            body: jsonEncode({
-              "contents": [
-                {
-                  "parts": [
-                    {
-                      "text": """
-Check the image.
-
-Type notes (group similar items, do not split): Shirt = button or collared top (shirt, blouse, polo); T-Shirt = t-shirt, tank top or simple jersey top; Sweater = warm top (sweater, hoodie, cardigan, sweatshirt); Pants = any bottoms (pants, jeans, shorts, leggings); Dress = dress, jalabiya, jumpsuit, romper or baby onesie; Jacket = light jacket, blazer or vest; Coat = heavy winter coat; Thobe = Saudi/Gulf men's long robe (also bisht); Shemagh = men's Gulf head cloth (shemagh/ghutra); Abaya = women's long cloak (a tarha/hijab/headscarf also counts as Abaya); Sleepwear = use the closest type (T-Shirt or Pants); Shawl = shawl or neck/winter scarf (not a hijab); Glasses = sunglasses or eyeglasses; Watch = wrist watch; Belt = belt; Gloves = gloves or mittens; Bag = any bag (handbag, backpack, school bag, clutch, tote, crossbody, wallet); Skirt = skirt; Hat = hat or cap; Shoe = any footwear (shoes, sandals, slippers, boots).
-
-If it is NOT a valid item from the type list above, answer only:
-{"valid": false}
-
-Reject if:
-- the photo is so dark that the item cannot be recognized (black or dark-colored items on a dark background are fine)
-- so blurry that the item cannot be recognized
-- not one of the types in the list
-
-If it is valid, answer only with JSON (no extra text) in this format:
-{
-  "valid": true,
-  "type": "Shirt | T-Shirt | Sweater | Pants | Skirt | Dress | Jacket | Coat | Thobe | Shemagh | Abaya | Shoe | Bag | Hat | Shawl | Glasses | Watch | Belt | Gloves",
-  "shortDescription": "short English product title like an online fashion store, 3-10 words: color + material/pattern + style + item (e.g. 'Light blue cotton long sleeve button shirt')"
-}
-""",
-                    },
-                    {
-                      "inline_data": {
-                        "mime_type": _detectMime(imageBytes, mimeType),
-                        "data": base64Image,
-                      },
-                    },
-                  ],
-                },
-              ],
-            }),
+      final result = await FirebaseFunctions.instanceFor(region: 'europe-west1')
+          .httpsCallable(
+            'checkItemImage',
+            options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
           )
-          .timeout(const Duration(seconds: 30));
+          .call({
+            'image': base64Encode(imageBytes),
+            'mimeType': _detectMime(imageBytes, mimeType),
+          });
 
       if (!mounted) return false;
 
-      if (response.statusCode != 200) {
-        debugPrint('Gemini status: ${response.statusCode}');
-        AppDesign.showErrorSnackBar(
-          context,
-          'تعذر فحص الصورة (${response.statusCode})، حاول مرة أخرى',
-        );
-        return false;
-      }
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final String? detectedType = typeMap[(data['type'] ?? '').toString()];
 
-      final data = jsonDecode(response.body);
-      final candidates = data['candidates'];
-
-      if (candidates is! List || candidates.isEmpty) {
-        AppDesign.showErrorSnackBar(context, 'تعذر فحص الصورة، حاول مرة أخرى');
-        return false;
-      }
-
-      final String result =
-          (candidates[0]['content']?['parts']?[0]?['text'] ?? '').toString();
-
-      debugPrint('Gemini response: $result');
-
-      final geminiJson = _parseGeminiJson(result);
-
-      final bool isValid = geminiJson != null
-          ? geminiJson['valid'] == true &&
-                typeMap.containsKey(
-                  (geminiJson['type'] ?? '').toString().trim().toLowerCase(),
-                )
-          : result.trim().toLowerCase().startsWith("yes");
-
-      if (!isValid) {
+      if (data['valid'] != true || detectedType == null) {
         AppDesign.showImageInvalidSnackBar(context, "الصورة غير صالحة!");
         return false;
       }
 
-      String? detectedType;
-
-      if (geminiJson != null) {
-        detectedType =
-            typeMap[(geminiJson['type'] ?? '').toString().trim().toLowerCase()];
-      } else {
-        final cleaned = result.trim().toLowerCase();
-        if (cleaned.contains("-")) {
-          detectedType = typeMap[cleaned.split("-")[1].trim()];
-        }
-      }
-
       setState(() {
-        boxes[box]![index]['description'] =
-            (geminiJson?['shortDescription'] ?? '').toString().trim();
+        boxes[box]![index]['description'] = (data['shortDescription'] ?? '')
+            .toString()
+            .trim();
 
         boxes[box]![index]['isValid'] = true;
         boxes[box]![index]['error'] = null;
         boxes[box]![index]['needsEmbed'] = true;
 
-        if (detectedType != null) {
-          boxes[box]![index]['type'] = detectedType;
-          boxes[box]![index]['size'] = null;
-        }
+        boxes[box]![index]['type'] = detectedType;
+        boxes[box]![index]['size'] = null;
       });
 
       AppDesign.showImageValidSnackBar(context, "الصورة صالحة");
       return true;
     } catch (e) {
-      debugPrint('Gemini error: $e');
+      debugPrint('Image check error: $e');
       if (!mounted) return false;
 
       AppDesign.showErrorSnackBar(context, 'تعذر فحص الصورة، حاول مرة أخرى');
@@ -1040,11 +931,7 @@ If it is valid, answer only with JSON (no extra text) in this format:
           final up = uploaded['${boxNumber}_$i']!;
 
           if (itemIsNew || e['needsEmbed'] == true) {
-            toEmbed.add({
-              'ref': itemRef,
-              'imageUrl': up['url'],
-              'description': (e['description'] ?? '').toString(),
-            });
+            toEmbed.add({'ref': itemRef, 'force': !itemIsNew});
           }
 
           batch.set(itemRef, {
