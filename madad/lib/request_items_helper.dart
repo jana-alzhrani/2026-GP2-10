@@ -44,7 +44,8 @@ Future<List<Map<String, dynamic>>> fetchRequestItems(String requestId) async {
           : (rawAge ?? '').toString();
 
       final size = (item['size'] ?? '').toString().trim();
-      if (size.isEmpty || size == 'null') {
+      if ((size.isEmpty || size == 'null') &&
+          const {'قميص', 'تيشيرت', 'كنزة', 'بنطلون', 'تنورة', 'فستان', 'جاكيت', 'معطف', 'ثوب', 'عباية'}.contains(item['type'])) {
         item['size'] = box['generalSize'];
       }
     }
