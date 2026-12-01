@@ -699,7 +699,8 @@ class _BeneficiaryHomePageState extends State<BeneficiaryHomePage> {
         }
 
         String size = (data['size'] ?? '').toString().trim();
-        if (size.isEmpty || size == 'null') {
+        if ((size.isEmpty || size == 'null') &&
+            const {'قميص', 'تيشيرت', 'كنزة', 'بنطلون', 'تنورة', 'فستان', 'جاكيت', 'معطف', 'ثوب', 'عباية'}.contains(data['type'])) {
           size = (box?['generalSize'] ?? '').toString().trim();
           if (size == 'null') size = '';
         }
