@@ -2,8 +2,8 @@
 Madad recommendation server (V4 type-aware + FashionCLIP).
 
 One job: POST /embed {imageUrl, description} -> {"embedding": [128 numbers]}
-The app calls it once per item when the item is saved, stores the embedding in
-Firestore (items.embedding), and ranks items itself with v4_masks.json.
+The Firebase Cloud Function embedItem calls it once per item and stores the
+embedding in Firestore (items.embedding); the app ranks items itself with v4_masks.json.
 
 The encoder below is copied from the training notebook (madad_final_V4.ipynb,
 sections 5 and 6) so the server gives exactly the same embedding as training.
@@ -22,7 +22,7 @@ from transformers import CLIPModel, CLIPProcessor
 
 CLIP_NAME = "patrickjohncyh/fashion-clip"
 MODEL_PATH = os.environ.get("MODEL_PATH", "V4_typeaware_fashionclip.pt")
-APP_SECRET = os.environ.get("APP_SECRET", "")      # set in the Space settings (Secrets)
+APP_SECRET = os.environ.get("APP_SECRET", "")      # set as an environment variable in Cloud Run
 torch.set_grad_enabled(False)
 
 # ---------- FashionCLIP (same calls as the notebook's Encoder, backend "hf") ----------
