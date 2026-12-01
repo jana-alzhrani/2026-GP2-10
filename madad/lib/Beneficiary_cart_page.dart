@@ -212,7 +212,8 @@ class _BeneficiaryCartPageState extends State<BeneficiaryCartPage> {
             if (itemData['ageGroup'] == null) {
               itemData['ageGroup'] = box['ageGroup'];
             }
-            if ((itemData['size'] ?? '').toString().trim().isEmpty) {
+            if ((itemData['size'] ?? '').toString().trim().isEmpty &&
+                const {'قميص', 'تيشيرت', 'كنزة', 'بنطلون', 'تنورة', 'فستان', 'جاكيت', 'معطف', 'ثوب', 'عباية'}.contains(itemData['type'])) {
               itemData['size'] = box['generalSize'];
             }
           }
