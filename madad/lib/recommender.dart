@@ -164,23 +164,29 @@ class Recommender {
     final eq = _vec(query['embedding']);
     if (tq == null || eq == null || !_typeIndex!.containsKey(tq)) return [];
     final wanted = _goWith![tq] ?? [];
+    final extra = [
+      for (final e in saudiGoWith.entries)
+        if (e.value.contains(query['type'])) e.key,
+    ];
 
     final byType = <String, List<Map<String, dynamic>>>{};
     for (final c in candidates) {
-      final tc = arToModelType[c['type']];
+      final ar = (c['type'] ?? '').toString();
+      final isExtra = extra.contains(ar);
+      final tc = isExtra ? modelTypeOf(ar) : arToModelType[ar];
       final ec = _vec(c['embedding']);
       if (tc == null ||
           ec == null ||
-          !wanted.contains(tc) ||
+          (!isExtra && !wanted.contains(tc)) ||
           !_typeIndex!.containsKey(tc))
         continue;
-      byType.putIfAbsent(tc, () => []).add({
+      byType.putIfAbsent(isExtra ? ar : tc, () => []).add({
         ...c,
         '_score': score(eq, ec, tq, tc),
       });
     }
     final out = <Map<String, dynamic>>[];
-    for (final t in wanted) {
+    for (final t in [...extra, ...wanted]) {
       final list = byType[t];
       if (list == null) continue;
       list.sort(
@@ -351,7 +357,7 @@ class _MatchingItemsSectionState extends State<MatchingItemsSection> {
       final bothSized =
           _sized.contains(widget.item['type']) && _sized.contains(data['type']);
       if (!_ageClose(age, a)) continue;
-      if (_sized.contains(data['type']) &&
+      if ((_sized.contains(data['type']) || data['type'] == 'حذاء') &&
           age != 'بالغون' &&
           age.isNotEmpty &&
           a.isNotEmpty &&
