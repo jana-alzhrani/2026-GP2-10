@@ -3,13 +3,16 @@ Graduation Project – Group 10
 King Saud University
 
 ## 1. Project Overview
-Madad is an Android mobile application designed to connect donors with verified beneficiaries through a secure and organized clothing donation platform. The application enables donors to list clothing items with detailed information and images, while allowing beneficiaries to browse available donations and request suitable items based on their needs.
+Madad is an Android application that connects donors with verified beneficiaries to organize clothing donations in Saudi Arabia.
 
-The main goal of Madad is to improve the clothing donation process in Saudi Arabia by providing a fair, transparent, and user-friendly digital solution. The platform helps reduce unorganized distribution and enhances communication between donors, beneficiaries, and administrators.
+The system combines:
+- Donation boxes with AI image verification
+- Beneficiary verification by the administrator
+- Item browsing, cart and requests with a seasonal limit
+- Pickup and delivery tasks for couriers
+- AI outfit recommendations
 
-Madad includes features such as donation tracking, delivery method selection, beneficiary verification, and AI-powered image verification to ensure uploaded items meet quality standards before being published. The system also supports privacy-focused delivery options and promotes efficient distribution of donations within the community.
-
-By combining digital transformation with charitable work, Madad aims to support social responsibility and contribute to a more sustainable and connected community in alignment with Saudi Vision 2030.
+Madad aims to make clothing donation fair, transparent and organized, in alignment with Saudi Vision 2030.
 ___________________________________________________________________
 
 ## 2. Key Features
@@ -38,7 +41,6 @@ ___________________________________________________________________
 - Type-aware embedding model trained on FashionCLIP image and text features
 - Recommendation service on Google Cloud Run that computes the embedding of each new item
 - Real-time ranking of the available items inside the application
-- Details in [`Madad_Model/README.md`](Madad_Model/README.md)
 
 ___________________________________________________________________
 
@@ -48,13 +50,15 @@ ___________________________________________________________________
 │
 ├── madad/                          # Flutter application (Release 2)
 │   ├── lib/                        # Application pages and services
-│   │   └── recommender.dart        # Scoring and ranking of matching items
-│   └── assets/model/               # v4_masks.json, type_cooccurrence.json
+│   ├── assets/model/               # Files used for recommendations
+│   └── functions/                  # Firebase Cloud Functions
 │
 ├── Madad_Model/                    # AI outfit recommendation model
-│   ├── madad_final_V4.ipynb        # Data → training → evaluation → export
-│   ├── recommendation_service/     # FastAPI service deployed on Cloud Run
-│   └── README.md                   # Model documentation and results
+│   ├── 1_model_comparison/         # V2 vs V4 comparison
+│   ├── 2_final_model/              # Final model notebook
+│   ├── 3_recommendation_service/   # Cloud Run service
+│   ├── 4_app_files/                # Files used by the app
+│   └── 5_outputs/                  # Results and trained weights
 │
 ├── README.md                       # Project documentation
 └── AUTHORS.md                      # Contributors
@@ -73,6 +77,7 @@ ___________________________________________________________________
     Firebase Firestore
     Firebase Authentication
     Firebase Storage
+    Firebase Cloud Functions
     Google Cloud Run
 
 - Artificial Intelligence:
@@ -91,13 +96,13 @@ ___________________________________________________________________
 ## 5. AI Models Included (Release-2)
 
 Inside Madad_Model:
-- Type-aware outfit recommendation model (FashionCLIP features)
-- Training and evaluation notebook (madad_final_V4.ipynb)
-- Recommendation service for Google Cloud Run (FastAPI)
-- Exported files for the application (type-pair masks and type co-occurrence)
+- Type-aware outfit recommendation model (FashionCLIP)
+- Comparison and training notebooks
+- Recommendation service (FastAPI on Cloud Run)
+- Results and trained weights
 
 Inside the application:
-- Google Gemini image verification, item type detection and description
+- Google Gemini image verification
 
 ___________________________________________________________________
 
@@ -120,7 +125,6 @@ Includes:
 - Admin Home Page
 - Beneficiaries Management
 - Couriers Management
-- Phone Change Requests
 - More & Profile
 
 ___________________________________________________________________
@@ -138,7 +142,7 @@ cd 2026-GP2-10/madad
 flutter pub get
 flutter run
 ```
-The Gemini API key and the recommendation service key are not included in the repository and must be provided separately.
+No API keys are needed. They are stored as Firebase secrets and used only by the Cloud Functions.
 
 ___________________________________________________________________
 
