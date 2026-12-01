@@ -60,7 +60,8 @@ class _BeneficiaryViewItemPageState extends State<BeneficiaryViewItemPage> {
           itemData['ageGroup'] = box['ageGroup'] ?? itemData['ageGroup'];
 
           final size = (itemData['size'] ?? '').toString().trim();
-          if (size.isEmpty || size == 'null') {
+          if ((size.isEmpty || size == 'null') &&
+              const {'قميص', 'تيشيرت', 'كنزة', 'بنطلون', 'تنورة', 'فستان', 'جاكيت', 'معطف', 'ثوب', 'عباية'}.contains(itemData['type'])) {
             itemData['size'] = box['generalSize'];
           }
         }
