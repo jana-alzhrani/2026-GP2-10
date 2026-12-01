@@ -9,5 +9,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN python -c "from transformers import CLIPModel, CLIPProcessor; CLIPModel.from_pretrained('patrickjohncyh/fashion-clip'); CLIPProcessor.from_pretrained('patrickjohncyh/fashion-clip')"
 COPY --chown=user . .
 EXPOSE 7860
-# PORT is set by Cloud Run (8080); Hugging Face uses 7860
+# PORT is set by Cloud Run (8080); 7860 is the local default
 CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-7860}"]
